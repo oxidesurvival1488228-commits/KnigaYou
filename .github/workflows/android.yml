@@ -5,7 +5,8 @@ on:
   push:
     branches: [ main, master ]
     paths:
-      - 'LIBRARY-Glass-source.zip'
+      - 'transfer/archive.part*'
+      - '.github/workflows/android.yml'
       - '**.kt'
       - '**.kts'
       - 'app/src/**'
@@ -17,6 +18,7 @@ permissions:
 env:
   JAVA_VERSION: '17'
   GRADLE_VERSION: '8.9'
+  SOURCE_SHA256: 'db7f64ee742c86b28d2e722dcb9151e6178e5df74da754af6a9bd84ea7589300'
 
 jobs:
   build:
@@ -26,18 +28,31 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v7
 
-      - name: Unpack source archive when uploaded
+      - name: Reassemble and verify source archive
         shell: bash
         run: |
-          if [ -f "$GITHUB_WORKSPACE/LIBRARY-Glass-source.zip" ]; then
-            mkdir -p "$RUNNER_TEMP/library-source"
-            unzip -q "$GITHUB_WORKSPACE/LIBRARY-Glass-source.zip" -d "$RUNNER_TEMP/library-source"
-            if [ ! -f "$RUNNER_TEMP/library-source/LIBRARY-Glass/settings.gradle.kts" ]; then
-              echo "The uploaded ZIP does not contain LIBRARY-Glass/settings.gradle.kts" >&2
-              exit 1
-            fi
-            cp -a "$RUNNER_TEMP/library-source/LIBRARY-Glass/." "$GITHUB_WORKSPACE/"
+          set -euo pipefail
+          cat \
+            transfer/archive.part00 \
+            transfer/archive.part01 \
+            transfer/archive.part02 \
+            transfer/archive.part03 \
+            transfer/archive.part04 \
+            transfer/archive.part05b \
+            transfer/archive.part06 \
+            transfer/archive.part07 \
+            transfer/archive.part08 \
+            > "$RUNNER_TEMP/library-source.zip.b64"
+          base64 --decode "$RUNNER_TEMP/library-source.zip.b64" > "$RUNNER_TEMP/library-source.zip"
+          echo "$SOURCE_SHA256  $RUNNER_TEMP/library-source.zip" | sha256sum --check
+          unzip -t "$RUNNER_TEMP/library-source.zip"
+          mkdir -p "$RUNNER_TEMP/library-source"
+          unzip -q "$RUNNER_TEMP/library-source.zip" -d "$RUNNER_TEMP/library-source"
+          if [ ! -f "$RUNNER_TEMP/library-source/LIBRARY-Glass/settings.gradle.kts" ]; then
+            echo "Source archive is missing LIBRARY-Glass/settings.gradle.kts" >&2
+            exit 1
           fi
+          cp -a "$RUNNER_TEMP/library-source/LIBRARY-Glass/." "$GITHUB_WORKSPACE/"
 
       - name: Set up Java
         uses: actions/setup-java@v6
