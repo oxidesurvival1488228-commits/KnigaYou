@@ -43,7 +43,7 @@ export async function registerGameRoutes(app:FastifyInstance){
   const totalScore=source.reduce((n,x)=>n+x.definition.score,0);const maxSource=Math.max(...source.map(x=>x.definition.score));
   const pool=await db.itemDefinition.findMany({where:{enabled:true,assetClass:AssetClass.VIRTUAL,score:{gt:maxSource,lte:Math.floor(totalScore*1.1)}},orderBy:{score:"asc"}});
   if(!pool.length)return reply.code(422).send({error:"NO_ELIGIBLE_CONTRACT_REWARD"});
-  const target=pool[randomInt(pool.length)];
+  const target=pool[randomInt(pool.length)];if(!target)return reply.code(422).send({error:"NO_ELIGIBLE_CONTRACT_REWARD"});
   try{const result=await db.$transaction(async tx=>{
    const consumed=await tx.ownedItem.updateMany({where:{id:{in:ids},ownerId:user.id,status:ItemStatus.ACTIVE},data:{status:ItemStatus.CONSUMED}});
    if(consumed.count!==ids.length)throw new Error("CONTRACT_ITEMS_CHANGED");
