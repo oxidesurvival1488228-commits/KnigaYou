@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: giftbattle
+      POSTGRES_PASSWORD: giftbattle
+      POSTGRES_DB: giftbattle
+    ports:
+      - "5432:5432"
+    volumes:
+      - gift_battle_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U giftbattle -d giftbattle"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  gift_battle_pg:
