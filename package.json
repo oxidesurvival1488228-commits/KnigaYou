@@ -1,0 +1,19 @@
+{
+  "name": "gift-battle",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.6.0",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @gift-battle/api --filter @gift-battle/miniapp dev",
+    "dev:web": "pnpm --filter @gift-battle/miniapp dev",
+    "dev:api": "pnpm --filter @gift-battle/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}
