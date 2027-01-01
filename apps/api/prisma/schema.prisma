@@ -7,11 +7,40 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum AssetClass { VIRTUAL TELEGRAM_GIFT }
-enum Rarity { COMMON UNCOMMON RARE EPIC LEGENDARY MYTHIC }
-enum ItemStatus { ACTIVE LOCKED CONSUMED }
-enum LedgerEventType { GRANT CASE_OPEN UPGRADE CONTRACT TRADE_IN TRADE_OUT BATTLE_REWARD ADMIN_ADJUSTMENT }
-enum BattleStatus { WAITING READY RUNNING FINISHED CANCELLED }
+enum AssetClass {
+  VIRTUAL
+  TELEGRAM_GIFT
+}
+enum Rarity {
+  COMMON
+  UNCOMMON
+  RARE
+  EPIC
+  LEGENDARY
+  MYTHIC
+}
+enum ItemStatus {
+  ACTIVE
+  LOCKED
+  CONSUMED
+}
+enum LedgerEventType {
+  GRANT
+  CASE_OPEN
+  UPGRADE
+  CONTRACT
+  TRADE_IN
+  TRADE_OUT
+  BATTLE_REWARD
+  ADMIN_ADJUSTMENT
+}
+enum BattleStatus {
+  WAITING
+  READY
+  RUNNING
+  FINISHED
+  CANCELLED
+}
 
 model User {
   id             String                @id @default(cuid())
@@ -28,7 +57,6 @@ model User {
   ownedBattles   BattleRoom[]          @relation("BattleOwner")
   battleSeats    BattleParticipant[]
 }
-
 model ItemDefinition {
   id          String       @id
   version     Int          @default(1)
@@ -42,7 +70,6 @@ model ItemDefinition {
   createdAt   DateTime     @default(now())
   owned       OwnedItem[]
 }
-
 model OwnedItem {
   id           String       @id @default(cuid())
   ownerId      String
@@ -55,7 +82,6 @@ model OwnedItem {
   @@index([ownerId, status])
   @@index([definitionId])
 }
-
 model LedgerEntry {
   id             String          @id @default(cuid())
   userId         String
@@ -67,7 +93,6 @@ model LedgerEntry {
   user           User            @relation(fields: [userId], references: [id])
   @@index([userId, createdAt])
 }
-
 model AdminAuditLog {
   id              String   @id @default(cuid())
   actorTelegramId BigInt
@@ -81,7 +106,6 @@ model AdminAuditLog {
   createdAt       DateTime @default(now())
   @@index([actorTelegramId, createdAt])
 }
-
 model CaseDefinition {
   id          String   @id
   name        String
@@ -92,7 +116,6 @@ model CaseDefinition {
   drops       Json
   updatedAt   DateTime @updatedAt
 }
-
 model FreeRewardClaim {
   id        String   @id @default(cuid())
   userId    String
@@ -100,30 +123,45 @@ model FreeRewardClaim {
   claimedAt DateTime @default(now())
   @@unique([userId, rewardKey])
 }
-
 model BattleRoom {
-  id          String              @id @default(cuid())
-  code        String              @unique
-  ownerId     String
-  status      BattleStatus        @default(WAITING)
-  mode        String              @default("1v1")
-  rounds      Int                 @default(3)
-  isPrivate   Boolean             @default(false)
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-  owner       User                @relation("BattleOwner", fields: [ownerId], references: [id])
+  id           String              @id @default(cuid())
+  code         String              @unique
+  ownerId      String
+  status       BattleStatus        @default(WAITING)
+  mode         String              @default("1v1")
+  rounds       Int                 @default(3)
+  isPrivate    Boolean             @default(false)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  owner        User                @relation("BattleOwner", fields: [ownerId], references: [id])
   participants BattleParticipant[]
+  results      BattleRound[]
   @@index([status, createdAt])
 }
-
 model BattleParticipant {
-  id        String     @id @default(cuid())
-  battleId  String
-  userId    String
-  ready     Boolean    @default(false)
-  joinedAt  DateTime   @default(now())
-  battle    BattleRoom @relation(fields: [battleId], references: [id], onDelete: Cascade)
-  user      User       @relation(fields: [userId], references: [id])
+  id         String       @id @default(cuid())
+  battleId   String
+  userId     String
+  ready      Boolean      @default(false)
+  totalScore Int          @default(0)
+  isWinner   Boolean      @default(false)
+  joinedAt   DateTime     @default(now())
+  battle     BattleRoom   @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id])
+  results    BattleRound[]
   @@unique([battleId, userId])
   @@index([userId, joinedAt])
+}
+model BattleRound {
+  id                 String            @id @default(cuid())
+  battleId           String
+  participantId      String
+  roundNumber        Int
+  itemDefinitionId   String
+  score              Int
+  createdAt          DateTime          @default(now())
+  battle             BattleRoom        @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  participant        BattleParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  @@unique([participantId, roundNumber])
+  @@index([battleId, roundNumber])
 }
