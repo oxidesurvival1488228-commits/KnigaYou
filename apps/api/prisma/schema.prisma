@@ -7,10 +7,36 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum AssetClass { VIRTUAL TELEGRAM_GIFT }
-enum Rarity { COMMON UNCOMMON RARE EPIC LEGENDARY MYTHIC }
-enum ItemStatus { ACTIVE LOCKED CONSUMED }
-enum LedgerEventType { GRANT CASE_OPEN UPGRADE CONTRACT TRADE_IN TRADE_OUT BATTLE_REWARD ADMIN_ADJUSTMENT }
+enum AssetClass {
+  VIRTUAL
+  TELEGRAM_GIFT
+}
+
+enum Rarity {
+  COMMON
+  UNCOMMON
+  RARE
+  EPIC
+  LEGENDARY
+  MYTHIC
+}
+
+enum ItemStatus {
+  ACTIVE
+  LOCKED
+  CONSUMED
+}
+
+enum LedgerEventType {
+  GRANT
+  CASE_OPEN
+  UPGRADE
+  CONTRACT
+  TRADE_IN
+  TRADE_OUT
+  BATTLE_REWARD
+  ADMIN_ADJUSTMENT
+}
 
 model User {
   id         String       @id @default(cuid())
