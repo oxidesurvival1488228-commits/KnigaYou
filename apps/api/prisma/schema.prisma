@@ -7,49 +7,26 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum AssetClass {
-  VIRTUAL
-  TELEGRAM_GIFT
-}
-
-enum Rarity {
-  COMMON
-  UNCOMMON
-  RARE
-  EPIC
-  LEGENDARY
-  MYTHIC
-}
-
-enum ItemStatus {
-  ACTIVE
-  LOCKED
-  CONSUMED
-}
-
-enum LedgerEventType {
-  GRANT
-  CASE_OPEN
-  UPGRADE
-  CONTRACT
-  TRADE_IN
-  TRADE_OUT
-  BATTLE_REWARD
-  ADMIN_ADJUSTMENT
-}
+enum AssetClass { VIRTUAL TELEGRAM_GIFT }
+enum Rarity { COMMON UNCOMMON RARE EPIC LEGENDARY MYTHIC }
+enum ItemStatus { ACTIVE LOCKED CONSUMED }
+enum LedgerEventType { GRANT CASE_OPEN UPGRADE CONTRACT TRADE_IN TRADE_OUT BATTLE_REWARD ADMIN_ADJUSTMENT }
+enum BattleStatus { WAITING READY RUNNING FINISHED CANCELLED }
 
 model User {
-  id         String       @id @default(cuid())
-  telegramId BigInt       @unique
-  username   String?
-  firstName  String?
-  photoUrl   String?
-  xp         Int          @default(0)
-  level      Int          @default(1)
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
-  items      OwnedItem[]
-  ledger     LedgerEntry[]
+  id             String                @id @default(cuid())
+  telegramId     BigInt                @unique
+  username       String?
+  firstName      String?
+  photoUrl       String?
+  xp             Int                   @default(0)
+  level          Int                   @default(1)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  items          OwnedItem[]
+  ledger         LedgerEntry[]
+  ownedBattles   BattleRoom[]          @relation("BattleOwner")
+  battleSeats    BattleParticipant[]
 }
 
 model ItemDefinition {
@@ -122,4 +99,31 @@ model FreeRewardClaim {
   rewardKey String
   claimedAt DateTime @default(now())
   @@unique([userId, rewardKey])
+}
+
+model BattleRoom {
+  id          String              @id @default(cuid())
+  code        String              @unique
+  ownerId     String
+  status      BattleStatus        @default(WAITING)
+  mode        String              @default("1v1")
+  rounds      Int                 @default(3)
+  isPrivate   Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  owner       User                @relation("BattleOwner", fields: [ownerId], references: [id])
+  participants BattleParticipant[]
+  @@index([status, createdAt])
+}
+
+model BattleParticipant {
+  id        String     @id @default(cuid())
+  battleId  String
+  userId    String
+  ready     Boolean    @default(false)
+  joinedAt  DateTime   @default(now())
+  battle    BattleRoom @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id])
+  @@unique([battleId, userId])
+  @@index([userId, joinedAt])
 }
