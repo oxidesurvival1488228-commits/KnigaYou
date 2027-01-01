@@ -1,8 +1,9 @@
 import type { FastifyInstance } from "fastify";
+import { timingSafeEqual } from "node:crypto";
 export async function registerTelegramBotRoutes(app:FastifyInstance){
  app.post("/api/telegram/webhook",async(request,reply)=>{
   const secret=process.env.TELEGRAM_WEBHOOK_SECRET;
-  if(!secret||request.headers["x-telegram-bot-api-secret-token"]!==secret)return reply.code(403).send({ok:false});
+  const header=request.headers["x-telegram-bot-api-secret-token"];const provided=Array.isArray(header)?header[0]??"":header??"";const left=Buffer.from(provided);const right=Buffer.from(secret??"");if(!secret||left.length!==right.length||!timingSafeEqual(left,right))return reply.code(403).send({ok:false});
   const token=process.env.TELEGRAM_BOT_TOKEN;if(!token)return reply.code(503).send({ok:false,error:"BOT_NOT_CONFIGURED"});
   const update=request.body as any;const message=update?.message;const chatId=message?.chat?.id;const text=String(message?.text??"").trim();
   if(!chatId||!text.startsWith("/"))return{ok:true,ignored:true};
