@@ -45,8 +45,9 @@ API health: http://localhost:4000/api/health
 3. Configure the admin app URL as `ADMIN_APP_URL`.
 4. Generate a long random webhook secret and set `TELEGRAM_WEBHOOK_SECRET`.
 5. Set the webhook URL to `https://YOUR_API_HOST/api/telegram/webhook`, passing the secret through Telegram's `secret_token` parameter.
-6. Set `ADMIN_TELEGRAM_USERNAME=SingularityCode` and the verified numeric `ADMIN_TELEGRAM_ID`. Production admin access fails closed without the numeric ID.
-7. Set `WEB_ORIGIN` and `ADMIN_ORIGIN` to the exact deployed HTTPS origins.
+6. Run `pnpm db:deploy` against the production database to apply the committed migrations.
+7. Set `ADMIN_TELEGRAM_USERNAME=SingularityCode` and the verified numeric `ADMIN_TELEGRAM_ID`. Production admin access fails closed without the numeric ID.
+8. Set `WEB_ORIGIN` and `ADMIN_ORIGIN` to the exact deployed HTTPS origins.
 
 Never commit .env files, bot tokens, webhook secrets or credentials.
 
