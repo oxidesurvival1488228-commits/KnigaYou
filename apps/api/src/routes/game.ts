@@ -80,14 +80,15 @@ export async function registerGameRoutes(app:FastifyInstance){
    if(participants.length<2||!participants.every(p=>p.ready))return{started:false,battleId:battle.id,ready:participants.filter(p=>p.ready).length,total:participants.length};
    const starter=await tx.caseDefinition.findUnique({where:{id:"starter"}});if(!starter)throw new Error("BATTLE_CASE_MISSING");
    await tx.battleRoom.update({where:{id:battle.id},data:{status:"RUNNING"}});
-   const scores=new Map<string,number>();
+   const scores=new Map<string,number>();const teams=new Map<string,number>();const teamScores=new Map<number,number>();
+   participants.forEach((p,index)=>teams.set(p.id,battle.mode==="FFA"?index:index%2));
    for(let round=1;round<=battle.rounds;round++){
-    for(const p of participants){const defId=weightedDrop(starter.drops as unknown as Drop[]);const def=await tx.itemDefinition.findUnique({where:{id:defId}});if(!def)throw new Error("BATTLE_DROP_MISSING");await tx.battleRound.create({data:{battleId:battle.id,participantId:p.id,roundNumber:round,itemDefinitionId:def.id,score:def.score}});scores.set(p.id,(scores.get(p.id)??0)+def.score);}
+    for(const p of participants){const defId=weightedDrop(starter.drops as unknown as Drop[]);const def=await tx.itemDefinition.findUnique({where:{id:defId}});if(!def)throw new Error("BATTLE_DROP_MISSING");await tx.battleRound.create({data:{battleId:battle.id,participantId:p.id,roundNumber:round,itemDefinitionId:def.id,score:def.score}});scores.set(p.id,(scores.get(p.id)??0)+def.score);const team=teams.get(p.id)!;teamScores.set(team,(teamScores.get(team)??0)+def.score);}
    }
-   const best=Math.max(...scores.values());const winners=participants.filter(p=>(scores.get(p.id)??0)===best);
-   for(const p of participants){const score=scores.get(p.id)??0;await tx.battleParticipant.update({where:{id:p.id},data:{totalScore:score,isWinner:score===best}});await tx.user.update({where:{id:p.userId},data:{xp:{increment:score===best?25:5}}});}
+   const best=Math.max(...teamScores.values());const winningTeams=[...teamScores.entries()].filter(([,score])=>score===best).map(([team])=>team);
+   for(const p of participants){const score=scores.get(p.id)??0;const team=teams.get(p.id)!;const isWinner=winningTeams.includes(team);await tx.battleParticipant.update({where:{id:p.id},data:{team,totalScore:score,isWinner}});await tx.user.update({where:{id:p.userId},data:{xp:{increment:isWinner?25:5}}});}
    await tx.battleRoom.update({where:{id:battle.id},data:{status:"FINISHED"}});
-   return{started:true,battleId:battle.id,winnerParticipantIds:winners.map(w=>w.id),scores:Object.fromEntries(scores)};
+   return{started:true,battleId:battle.id,winningTeams,teamScores:Object.fromEntries(teamScores),scores:Object.fromEntries(scores)};
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});}
   catch(error:any){if(error.message==="NOT_A_PARTICIPANT")return reply.code(403).send({error:error.message});if(error.message==="BATTLE_NOT_WAITING")return reply.code(409).send({error:error.message});if(error.code==="P2034")return reply.code(409).send({error:"BATTLE_STATE_CHANGED"});throw error;}
  });

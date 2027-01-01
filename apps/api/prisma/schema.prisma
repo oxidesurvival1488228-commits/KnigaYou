@@ -146,6 +146,7 @@ model BattleParticipant {
   battleId   String
   userId     String
   ready      Boolean      @default(false)
+  team       Int?
   totalScore Int          @default(0)
   isWinner   Boolean      @default(false)
   joinedAt   DateTime     @default(now())
