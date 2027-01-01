@@ -9,6 +9,22 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://giftbattle:giftbattle@localhost:5432/giftbattle
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: giftbattle
+          POSTGRES_PASSWORD: giftbattle
+          POSTGRES_DB: giftbattle
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U giftbattle -d giftbattle"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -19,5 +35,7 @@ jobs:
           node-version: 22
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm --filter @gift-battle/api db:generate
+      - run: pnpm --filter @gift-battle/api db:deploy
+      - run: pnpm --filter @gift-battle/api db:seed
       - run: pnpm typecheck
       - run: pnpm build
