@@ -49,6 +49,9 @@ model User {
   firstName      String?
   photoUrl       String?
   xp             Int                   @default(0)
+  isBanned       Boolean               @default(false)
+  banReason      String?
+  bannedAt       DateTime?
   level          Int                   @default(1)
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
