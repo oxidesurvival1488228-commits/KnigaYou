@@ -1,7 +1,7 @@
 {
   "name": "gift-battle",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.4.0",
   "packageManager": "pnpm@10.6.0",
   "engines": {
     "node": ">=20.11"
@@ -11,6 +11,9 @@
     "dev:web": "pnpm --filter @gift-battle/miniapp dev",
     "dev:admin": "pnpm --filter @gift-battle/admin dev",
     "dev:api": "pnpm --filter @gift-battle/api dev",
+    "db:generate": "pnpm --filter @gift-battle/api db:generate",
+    "db:migrate": "pnpm --filter @gift-battle/api db:migrate",
+    "db:seed": "pnpm --filter @gift-battle/api db:seed",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck"
   },
