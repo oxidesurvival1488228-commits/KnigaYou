@@ -15,7 +15,8 @@
     "db:migrate": "pnpm --filter @gift-battle/api db:migrate",
     "db:seed": "pnpm --filter @gift-battle/api db:seed",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "db:deploy": "pnpm --filter @gift-battle/api db:deploy"
   },
   "devDependencies": {
     "typescript": "^5.7.3"
