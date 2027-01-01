@@ -8,7 +8,7 @@ export async function registerTelegramBotRoutes(app:FastifyInstance){
   if(!chatId||!text.startsWith("/"))return{ok:true,ignored:true};
   const command=(text.split(/\s/)[0]??"").split("@")[0]??"";
   const from=message?.from??{};const username=String(from.username??"").replace(/^@/,"").toLowerCase();const numericId=String(from.id??"");
-  const isAdmin=username===(process.env.ADMIN_TELEGRAM_USERNAME??"SingularityCode").replace(/^@/,"").toLowerCase()&&!!process.env.ADMIN_TELEGRAM_ID&&numericId===process.env.ADMIN_TELEGRAM_ID;
+  const configuredId=process.env.ADMIN_TELEGRAM_ID;const idMatches=process.env.NODE_ENV==="production"?(!!configuredId&&numericId===configuredId):(!configuredId||numericId===configuredId);const isAdmin=username===(process.env.ADMIN_TELEGRAM_USERNAME??"SingularityCode").replace(/^@/,"").toLowerCase()&&idMatches;
   let response="Open the GIFT BATTLE Mini App to continue.";let webUrl=process.env.MINI_APP_URL;let buttonText="Open GIFT BATTLE";
   if(command==="/start")response="Welcome to GIFT BATTLE. Collect virtual gifts, open free daily cases and compete with friends. No deposits or cash wagering.";
   else if(command==="/help")response="Commands: /start — open GIFT BATTLE; /help — show this message; /admin — private control panel for the authorized owner. All game modes are free-to-play.";

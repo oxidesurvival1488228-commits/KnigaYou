@@ -22,6 +22,6 @@
 - Deploy API, Mini App and admin app to HTTPS hosting.
 - Complete security review, concurrency/load tests and real Telegram Gift integration.
 - Implement remaining social/event systems: trading, friends, clans, giveaways, missions, seasonal progression, leaderboards and notifications.
-- Add battle live updates/reconnect UX and audited admin write operations.
+- Add battle live updates/reconnect UX and additional audited admin write operations (case edits, odds editing and moderation tooling expansion).
 
 No payment, deposits, cash-out or paid wagering features are implemented.
