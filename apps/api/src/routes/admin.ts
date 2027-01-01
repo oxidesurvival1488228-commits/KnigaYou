@@ -19,6 +19,8 @@ export async function registerAdminRoutes(app:FastifyInstance){
  app.get("/api/admin/cases",{preHandler:requireSoleAdmin},async()=>db.caseDefinition.findMany({orderBy:{id:"asc"}}));
  app.get("/api/admin/battles",{preHandler:requireSoleAdmin},async()=>db.battleRoom.findMany({include:{participants:{include:{user:{select:{username:true,telegramId:true}}}}},orderBy:{createdAt:"desc"},take:100}));
  app.get("/api/admin/players",{preHandler:requireSoleAdmin},async()=>db.user.findMany({select:{id:true,telegramId:true,username:true,firstName:true,level:true,xp:true,createdAt:true},orderBy:{createdAt:"desc"},take:100}));
+ app.get("/api/admin/inventory",{preHandler:requireSoleAdmin},async()=>db.ownedItem.groupBy({by:["definitionId","status"],_count:{_all:true},orderBy:{definitionId:"asc"}}));
+ app.get("/api/admin/ledger",{preHandler:requireSoleAdmin},async()=>db.ledgerEntry.findMany({include:{user:{select:{username:true,telegramId:true}}},orderBy:{createdAt:"desc"},take:100}));
  app.post<{Body:{action:string;targetId?:string;payload?:unknown}}>("/api/admin/actions",{preHandler:requireSoleAdmin},async(request,reply)=>{
   return reply.code(400).send({error:"UNSUPPORTED_ACTION",message:"This action has no audited transactional implementation yet. No changes were made."});
  });
