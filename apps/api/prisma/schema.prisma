@@ -1,13 +1,99 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
 enum AssetClass { VIRTUAL TELEGRAM_GIFT }
 enum Rarity { COMMON UNCOMMON RARE EPIC LEGENDARY MYTHIC }
 enum ItemStatus { ACTIVE LOCKED CONSUMED }
 enum LedgerEventType { GRANT CASE_OPEN UPGRADE CONTRACT TRADE_IN TRADE_OUT BATTLE_REWARD ADMIN_ADJUSTMENT }
-model User { id String @id @default(cuid()); telegramId BigInt @unique; username String?; firstName String?; photoUrl String?; xp Int @default(0); level Int @default(1); createdAt DateTime @default(now()); updatedAt DateTime @updatedAt; items OwnedItem[]; ledger LedgerEntry[] }
-model ItemDefinition { id String @id; version Int @default(1); name String; description String; assetClass AssetClass; rarity Rarity; imageUrl String?; score Int @default(0); enabled Boolean @default(true); createdAt DateTime @default(now()); owned OwnedItem[] }
-model OwnedItem { id String @id @default(cuid()); ownerId String; definitionId String; status ItemStatus @default(ACTIVE); origin String; createdAt DateTime @default(now()); owner User @relation(fields:[ownerId],references:[id]); definition ItemDefinition @relation(fields:[definitionId],references:[id]); @@index([ownerId,status]); @@index([definitionId]) }
-model LedgerEntry { id String @id @default(cuid()); userId String; event LedgerEventType; itemInstanceId String?; idempotencyKey String @unique; metadata Json; createdAt DateTime @default(now()); user User @relation(fields:[userId],references:[id]); @@index([userId,createdAt]) }
-model AdminAuditLog { id String @id @default(cuid()); actorTelegramId BigInt; actorUsername String; action String; targetType String; targetId String?; before Json?; after Json?; ip String?; createdAt DateTime @default(now()); @@index([actorTelegramId,createdAt]) }
-model CaseDefinition { id String @id; name String; description String; imageUrl String?; enabled Boolean @default(false); oddsVersion Int @default(1); drops Json; updatedAt DateTime @updatedAt }
-model FreeRewardClaim { id String @id @default(cuid()); userId String; rewardKey String; claimedAt DateTime @default(now()); @@unique([userId,rewardKey]) }
+
+model User {
+  id         String       @id @default(cuid())
+  telegramId BigInt       @unique
+  username   String?
+  firstName  String?
+  photoUrl   String?
+  xp         Int          @default(0)
+  level      Int          @default(1)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  items      OwnedItem[]
+  ledger     LedgerEntry[]
+}
+
+model ItemDefinition {
+  id          String       @id
+  version     Int          @default(1)
+  name        String
+  description String
+  assetClass  AssetClass
+  rarity      Rarity
+  imageUrl    String?
+  score       Int          @default(0)
+  enabled     Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  owned       OwnedItem[]
+}
+
+model OwnedItem {
+  id           String       @id @default(cuid())
+  ownerId      String
+  definitionId String
+  status       ItemStatus   @default(ACTIVE)
+  origin       String
+  createdAt    DateTime     @default(now())
+  owner        User         @relation(fields: [ownerId], references: [id])
+  definition   ItemDefinition @relation(fields: [definitionId], references: [id])
+  @@index([ownerId, status])
+  @@index([definitionId])
+}
+
+model LedgerEntry {
+  id             String          @id @default(cuid())
+  userId         String
+  event          LedgerEventType
+  itemInstanceId String?
+  idempotencyKey String          @unique
+  metadata       Json
+  createdAt      DateTime        @default(now())
+  user           User            @relation(fields: [userId], references: [id])
+  @@index([userId, createdAt])
+}
+
+model AdminAuditLog {
+  id              String   @id @default(cuid())
+  actorTelegramId BigInt
+  actorUsername   String
+  action          String
+  targetType      String
+  targetId        String?
+  before          Json?
+  after           Json?
+  ip              String?
+  createdAt       DateTime @default(now())
+  @@index([actorTelegramId, createdAt])
+}
+
+model CaseDefinition {
+  id          String   @id
+  name        String
+  description String
+  imageUrl    String?
+  enabled     Boolean  @default(false)
+  oddsVersion Int      @default(1)
+  drops       Json
+  updatedAt   DateTime @updatedAt
+}
+
+model FreeRewardClaim {
+  id        String   @id @default(cuid())
+  userId    String
+  rewardKey String
+  claimedAt DateTime @default(now())
+  @@unique([userId, rewardKey])
+}
