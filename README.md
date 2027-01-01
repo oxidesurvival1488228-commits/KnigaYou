@@ -1,62 +1,57 @@
 # GIFT BATTLE
 
-**Telegram-native, free-to-play collectible and case battle platform.**
+**Telegram-native free-to-play case battle platform.**
 
-No deposits, payment processing, cash wagering or cash-out. Real Telegram Gifts and in-game virtual collectibles are separate asset classes; real gifts are never used as battle stakes.
+GIFT BATTLE combines case opening, multiplayer battles, upgrader, contracts, jackpot, giveaways, inventory, trading, clans, progression and administration.
+
+> No deposits, payment processing, cash wagering or cash-out. Real Telegram Gifts and in-game virtual collectibles are separate asset classes. Real gifts are never used as battle stakes.
 
 ## Workspace
 - `apps/miniapp` — React + Vite Telegram Mini App.
-- `apps/api` — Fastify API, Prisma and PostgreSQL.
-- `apps/admin` — separate private administrator console.
-- `packages/shared` — shared TypeScript contracts.
-- `docs/PROJECT_SPEC.md` — complete product scope.
-- `docs/DELIVERY_STATUS.md` — implemented and pending work.
-- `docs/ADMIN_SECURITY.md` — sole-admin security model.
+- `apps/api` — Fastify API.
+- `packages/shared` — shared domain contracts.
+- `docs/PROJECT_SPEC.md` — product and technical specification.
 
-## Current implementation
-- Telegram Mini App initData HMAC verification.
-- Daily free case opening with published drop odds and persistent inventory.
-- Daily login gift and XP progression.
-- Server-side upgrader and multi-item contracts.
-- Battle rooms, join/ready flow and server-resolved round results.
-- Telegram bot webhook: /start, /help and owner-only /admin.
-- Private admin metrics, cases, battles, players, inventory, economy and audit views.
-
-## Local setup
-Requires Node.js 20.11+, pnpm 10.6.0 and Docker (for the local database).
+## Run locally
+Requires Node.js 20.11+ and pnpm 10+.
 
 ```bash
 pnpm install
 cp .env.example .env
-docker compose up -d db
-pnpm db:generate
-pnpm db:migrate
-pnpm db:seed
 pnpm dev
 ```
 
-Mini App: http://localhost:5173  
-Admin UI: http://localhost:5174 (must be opened inside Telegram to receive signed initData)  
-API health: http://localhost:4000/api/health
+Mini App: http://localhost:5173 · API: http://localhost:4000/api/health
 
-## Telegram setup
-1. Create a bot with BotFather and set `TELEGRAM_BOT_TOKEN`.
-2. Configure Mini App URL in BotFather and set `MINI_APP_URL`.
-3. Configure the admin app URL as `ADMIN_APP_URL`.
-4. Generate a long random webhook secret and set `TELEGRAM_WEBHOOK_SECRET`.
-5. Set webhook to `https://YOUR_API_HOST/api/telegram/webhook`, passing the secret through Telegram's `secret_token` parameter.
-6. Set `ADMIN_TELEGRAM_USERNAME=SingularityCode` and the verified numeric `ADMIN_TELEGRAM_ID`. Production admin access fails closed without the numeric ID.
-7. Set `WEB_ORIGIN` and `ADMIN_ORIGIN` to the exact deployed HTTPS origins.
+## Roadmap
+- [x] Monorepo foundation and responsive Mini App shell
+- [x] API foundation and shared contracts
+- [x] Product specification
+- [ ] Telegram initData verification and PostgreSQL persistence
+- [ ] Inventory ledger and free reward grants
+- [ ] Server-authoritative case opening
+- [ ] Multiplayer battle state machine and atomic settlement
+- [ ] Upgrader, contracts, events and social systems
+- [ ] Admin panel, RBAC and audit log
+- [ ] Real Telegram Gift integration via supported Telegram methods
+- [ ] Security, fairness and load testing
 
-Never commit .env files, bot tokens, webhook secrets or credentials.
+## Engineering rules
+1. Server-authoritative game outcomes.
+2. Never trust client-supplied values, odds, ownership or winners.
+3. Inventory mutations are transactional and idempotent.
+4. Real gifts and virtual items remain separate.
+5. Every admin mutation is permission-checked and audited.
+6. No payment rails, deposits, cash stakes or cash-out.
 
-## Important boundaries
-- All case openings and reward outcomes are server-authoritative.
-- Inventory mutations use database transactions and idempotency keys.
-- Only virtual items can be consumed by the upgrader and contracts.
-- Battle participants do not stake owned items; results award XP only.
-- Admin write actions remain disabled until a specific transactional audit handler is implemented.
-- Real Telegram Gift ownership and transfer require supported Telegram verification and are not simulated by the virtual inventory.
+Private project. All rights reserved.
 
-## CI
-GitHub Actions runs Prisma client generation, TypeScript checks and workspace builds on pushes and pull requests.
+## Admin console
+
+- Admin UI: `apps/admin` (Vite, port 5174).
+- Admin API: `/api/admin/*`, protected by signed Telegram Mini App initData.
+- Sole permitted account: `@SingularityCode`.
+- Production additionally pins `ADMIN_TELEGRAM_ID` to the immutable numeric Telegram user ID. Without it, admin access fails closed.
+- Read `docs/ADMIN_SECURITY.md` before deployment.
+
+Run the admin UI with `pnpm dev:admin`. It must be opened through a Telegram Mini App launch context; a normal browser tab has no trusted Telegram initData.

@@ -7,15 +7,10 @@ export async function registerTelegramBotRoutes(app:FastifyInstance){
   const update=request.body as any;const message=update?.message;const chatId=message?.chat?.id;const text=String(message?.text??"").trim();
   if(!chatId||!text.startsWith("/"))return{ok:true,ignored:true};
   const command=(text.split(/\s/)[0]??"").split("@")[0]??"";
-  const from=message?.from??{};const username=String(from.username??"").replace(/^@/,"").toLowerCase();const numericId=String(from.id??"");
-  const isAdmin=username===(process.env.ADMIN_TELEGRAM_USERNAME??"SingularityCode").replace(/^@/,"").toLowerCase()&&!!process.env.ADMIN_TELEGRAM_ID&&numericId===process.env.ADMIN_TELEGRAM_ID;
-  const adminUrl=process.env.ADMIN_APP_URL;
-  let response="Open the GIFT BATTLE Mini App to continue.";let webUrl=process.env.MINI_APP_URL;let buttonText="Open GIFT BATTLE";
-  if(command==="/start")response="Welcome to GIFT BATTLE. Collect virtual gifts, open free daily cases and compete with friends. No deposits or cash wagering.";
-  else if(command==="/help")response="Commands: /start — open GIFT BATTLE; /help — show this message; /admin — private control panel for the authorized owner. All game modes are free-to-play.";
-  else if(command==="/admin"){if(isAdmin&&adminUrl){response="Administrator identity verified. Open the private control center.";webUrl=adminUrl;buttonText="Open Admin Control";}else{response="Access denied. This command is reserved for the project owner.";webUrl=undefined;}}
+  const response=command==="/start"?"Welcome to GIFT BATTLE. Collect virtual gifts, open free daily cases and compete with friends. No deposits or cash wagering.":command==="/help"?"Commands: /start — open GIFT BATTLE; /help — show this message. All game modes are free-to-play.":"Open the GIFT BATTLE Mini App to continue.";
+  const url=process.env.MINI_APP_URL;
   const payload:any={chat_id:chatId,text:response,disable_web_page_preview:true};
-  if(webUrl)payload.reply_markup={inline_keyboard:[[{text:buttonText,web_app:{url:webUrl}}]]};
+  if(url)payload.reply_markup={inline_keyboard:[[{text:"Open GIFT BATTLE",web_app:{url}}]]};
   const sent=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
   if(!sent.ok)request.log.error({status:sent.status},"Telegram Bot API sendMessage failed");
   return{ok:true};
