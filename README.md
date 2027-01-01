@@ -45,3 +45,13 @@ Mini App: http://localhost:5173 · API: http://localhost:4000/api/health
 6. No payment rails, deposits, cash stakes or cash-out.
 
 Private project. All rights reserved.
+
+## Admin console
+
+- Admin UI: `apps/admin` (Vite, port 5174).
+- Admin API: `/api/admin/*`, protected by signed Telegram Mini App initData.
+- Sole permitted account: `@SingularityCode`.
+- Production additionally pins `ADMIN_TELEGRAM_ID` to the immutable numeric Telegram user ID. Without it, admin access fails closed.
+- Read `docs/ADMIN_SECURITY.md` before deployment.
+
+Run the admin UI with `pnpm dev:admin`. It must be opened through a Telegram Mini App launch context; a normal browser tab has no trusted Telegram initData.
