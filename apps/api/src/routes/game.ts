@@ -33,6 +33,32 @@ export async function registerGameRoutes(app:FastifyInstance){
   try{const result=await db.$transaction(async tx=>{const consumed=await tx.ownedItem.updateMany({where:{id:source.id,ownerId:user.id,status:ItemStatus.ACTIVE},data:{status:ItemStatus.CONSUMED}});if(consumed.count!==1)throw new Error("ITEM_NOT_AVAILABLE");const reward=won?await tx.ownedItem.create({data:{ownerId:user.id,definitionId:target.id,origin:"upgrader"},include:{definition:true}}):null;const entry=await tx.ledgerEntry.create({data:{userId:user.id,event:LedgerEventType.UPGRADE,itemInstanceId:reward?.id??source.id,idempotencyKey,metadata:{sourceItemId:source.id,targetDefinitionId:target.id,chance,won}}});return{won,chance,reward,entry};});return result;}
   catch(error:any){if(error?.code==="P2002")return reply.code(409).send({error:"DUPLICATE_ATTEMPT"});if(error?.message==="ITEM_NOT_AVAILABLE")return reply.code(409).send({error:"ITEM_NOT_AVAILABLE"});throw error;}
  });
+ app.post<{Body:{itemIds:string[];idempotencyKey:string}}>("/api/contracts/execute",async(request,reply)=>{
+  const user=await getUser(request);const ids=request.body?.itemIds;const key=request.body?.idempotencyKey;
+  if(!Array.isArray(ids)||ids.length<3||ids.length>5||new Set(ids).size!==ids.length||!key||key.length<12)return reply.code(400).send({error:"INVALID_CONTRACT_INPUT"});
+  const prior=await db.ledgerEntry.findUnique({where:{idempotencyKey:key}});
+  if(prior){if(prior.userId!==user.id)return reply.code(409).send({error:"IDEMPOTENCY_CONFLICT"});const reward=prior.itemInstanceId?await db.ownedItem.findUnique({where:{id:prior.itemInstanceId},include:{definition:true}}):null;return{replayed:true,reward,entry:prior};}
+  const source=await db.ownedItem.findMany({where:{id:{in:ids},ownerId:user.id,status:ItemStatus.ACTIVE},include:{definition:true}});
+  if(source.length!==ids.length||source.some(x=>x.definition.assetClass!==AssetClass.VIRTUAL))return reply.code(400).send({error:"CONTRACT_ITEMS_INVALID"});
+  const totalScore=source.reduce((n,x)=>n+x.definition.score,0);const maxSource=Math.max(...source.map(x=>x.definition.score));
+  const pool=await db.itemDefinition.findMany({where:{enabled:true,assetClass:AssetClass.VIRTUAL,score:{gt:maxSource,lte:Math.floor(totalScore*1.1)}},orderBy:{score:"asc"}});
+  if(!pool.length)return reply.code(422).send({error:"NO_ELIGIBLE_CONTRACT_REWARD"});
+  const target=pool[randomInt(pool.length)];
+  try{const result=await db.$transaction(async tx=>{
+   const consumed=await tx.ownedItem.updateMany({where:{id:{in:ids},ownerId:user.id,status:ItemStatus.ACTIVE},data:{status:ItemStatus.CONSUMED}});
+   if(consumed.count!==ids.length)throw new Error("CONTRACT_ITEMS_CHANGED");
+   const reward=await tx.ownedItem.create({data:{ownerId:user.id,definitionId:target.id,origin:"contract"},include:{definition:true}});
+   const entry=await tx.ledgerEntry.create({data:{userId:user.id,event:LedgerEventType.CONTRACT,itemInstanceId:reward.id,idempotencyKey:key,metadata:{consumedItemIds:ids,totalScore,outputDefinitionId:target.id}}});
+   await tx.user.update({where:{id:user.id},data:{xp:{increment:15}}});
+   return{replayed:false,reward,entry};
+  });return result;}catch(error:any){if(error?.code==="P2002")return reply.code(409).send({error:"DUPLICATE_CONTRACT"});if(error?.message==="CONTRACT_ITEMS_CHANGED")return reply.code(409).send({error:"CONTRACT_ITEMS_CHANGED"});throw error;}
+ });
+ app.post("/api/rewards/daily/claim",async(request,reply)=>{
+  const user=await getUser(request);const day=new Date().toISOString().slice(0,10);const rewardKey="daily-login:"+day;const idempotencyKey="daily-login:"+user.id+":"+day;
+  const prior=await db.ledgerEntry.findUnique({where:{idempotencyKey}});if(prior){const reward=prior.itemInstanceId?await db.ownedItem.findUnique({where:{id:prior.itemInstanceId},include:{definition:true}}):null;return{claimed:false,reward};}
+  const definition=await db.itemDefinition.findFirst({where:{enabled:true,id:"paper_plane",assetClass:AssetClass.VIRTUAL}});if(!definition)return reply.code(503).send({error:"DAILY_REWARD_UNAVAILABLE"});
+  try{const result=await db.$transaction(async tx=>{await tx.freeRewardClaim.create({data:{userId:user.id,rewardKey}});const reward=await tx.ownedItem.create({data:{ownerId:user.id,definitionId:definition.id,origin:"daily-login"},include:{definition:true}});await tx.ledgerEntry.create({data:{userId:user.id,event:LedgerEventType.GRANT,itemInstanceId:reward.id,idempotencyKey,metadata:{rewardKey,day}}});await tx.user.update({where:{id:user.id},data:{xp:{increment:20}}});return{claimed:true,reward};});return result;}catch(error:any){if(error?.code==="P2002")return reply.code(409).send({error:"DAILY_REWARD_ALREADY_CLAIMED"});throw error;}
+ });
  app.post<{Body:{mode?:"1v1"|"2v2"|"3v3"|"4v4"|"FFA";rounds?:number;isPrivate?:boolean}}>("/api/battles",async(request,reply)=>{
   const user=await getUser(request);const mode=request.body?.mode??"1v1";const rounds=request.body?.rounds??3;if(!["1v1","2v2","3v3","4v4","FFA"].includes(mode)||![1,3,5,7].includes(rounds))return reply.code(400).send({error:"INVALID_BATTLE_RULES"});
   const code=randomUUID().replace(/-/g,"").slice(0,8).toUpperCase();const battle=await db.battleRoom.create({data:{code,ownerId:user.id,mode,rounds,isPrivate:!!request.body?.isPrivate,participants:{create:{userId:user.id,ready:false}}},include:{participants:{include:{user:{select:{username:true,firstName:true}}}}}});return reply.code(201).send(battle);
